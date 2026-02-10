@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Professional AR Studio - 3D Pizza Experience</title>
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/aframe/build/aframe-ar.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            background: #000;
+        }
+
+        .app-container {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        /* Header */
+        .header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 20px;
+            background: linear-gradient(180deg, rgba(0,0,0,0.9) 0%, transparent 100%);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: auto;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+            font-size: 20px;
+            font-weight: 700;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .icon-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.2);
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .icon-btn:active { transform: scale(0.9); background: rgba(255,255,255,0.25); }
+
+        /* Camera Mode Badge */
+        .camera-badge {
+            position: absolute;
+            top: 90px;
+            right: 20px;
+            background: rgba(76, 175, 80, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 8px 16px;
+            border-radius: 20px;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.4);
+        }
+
+        /* Center Controls */
+        .center-ui {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            pointer-events: none;
+        }
+
+        .crosshair {
+            width: 60px;
+            height: 60px;
+            border: 3px solid rgba(255,255,255,0.6);
+            border-radius: 50%;
+            position: relative;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.6; }
+            50% { transform: scale(1.1); opacity: 1; }
+        }
+
+        .crosshair::before, .crosshair::after {
+            content: '';
+            position: absolute;
+            background: rgba(255,255,255,0.8);
+        }
+
+        .crosshair::before {
+            width: 2px;
+            height: 20px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .crosshair::after {
+            width: 20px;
+            height: 2px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        /* Bottom Panel */
+        .bottom-panel {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(0deg, rgba(0,0,0,0.95) 0%, transparent 100%);
+            padding: 30px 20px;
+            pointer-events: auto;
+        }
+
+        .capture-section {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            margin-bottom: 20px;
+        }
+
+        .capture-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: white;
+            border: 6px solid rgba(255,255,255,0.3);
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 25px rgba(255,255,255,0.3);
+            position: relative;
+        }
+
+        .capture-btn:active { transform: scale(0.85); }
+
+        .capture-btn::after {
+            content: '';
+            position: absolute;
+            inset: 8px;
+            border-radius: 50%;
+            background: white;
+        }
+
+        .quick-action {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.2);
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .quick-action:active { transform: scale(0.9); }
+
+        /* Control Drawer */
+        .control-drawer {
+            background: rgba(0,0,0,0.9);
+            backdrop-filter: blur(20px);
+            border-radius: 25px 25px 0 0;
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            transition: transform 0.3s;
+        }
+
+        .control-drawer.collapsed {
+            transform: translateY(calc(100% - 60px));
+        }
+
+        .drawer-handle {
+            width: 40px;
+            height: 5px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 3px;
+            margin: 0 auto 20px;
+            cursor: pointer;
+        }
+
+        .drawer-title {
+            color: white;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .control-item {
+            margin: 20px 0;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: rgba(255,255,255,0.9);
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .control-badge {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            color: white;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 5px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(76, 175, 80, 0.5);
+        }
+
+        .action-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .action-btn {
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .action-btn-primary {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+
+        .action-btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .action-btn:active { transform: scale(0.95); }
+
+        /* Flash Effect */
+        .flash-overlay {
+            position: fixed;
+            inset: 0;
+            background: white;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 9999;
+            transition: opacity 0.15s;
+        }
+
+        .flash-overlay.active { opacity: 0.9; }
+
+        /* Toast Notifications */
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(15px);
+            color: white;
+            padding: 20px 35px;
+            border-radius: 15px;
+            font-size: 16px;
+            font-weight: 600;
+            z-index: 10001;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            animation: toastIn 0.3s;
+        }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+            to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        /* Loading Screen */
+        .loading-screen {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            transition: opacity 0.5s;
+        }
+
+        .loading-screen.hidden { opacity: 0; pointer-events: none; }
+
+        .spinner {
+            width: 70px;
+            height: 70px;
+            border: 6px solid rgba(255,255,255,0.2);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 25px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .loading-title {
+            color: white;
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .loading-subtitle {
+            color: rgba(255,255,255,0.8);
+            font-size: 15px;
+        }
+
+        /* Instructions Overlay */
+        .instructions-overlay {
+            position: absolute;
+            top: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            backdrop-filter: blur(15px);
+            padding: 20px 30px;
+            border-radius: 20px;
+            color: white;
+            text-align: center;
+            max-width: 85%;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            animation: slideDown 0.5s;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        .instructions-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: #4CAF50;
+        }
+
+        .instructions-text {
+            font-size: 14px;
+            line-height: 1.6;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="spinner"></div>
+        <div class="loading-title">🍕 AR Studio</div>
+        <div class="loading-subtitle">Initializing camera...</div>
+    </div>
+
+    <!-- Flash Overlay -->
+    <div class="flash-overlay" id="flashOverlay"></div>
+
+    <!-- App Container -->
+    <div class="app-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">
+                <span>🍕</span>
+                <span>AR Studio Pro</span>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" id="switchCameraBtn" title="Switch Camera">🔄</button>
+                <button class="icon-btn" id="settingsBtn" title="Settings">⚙️</button>
+            </div>
+        </div>
+
+        <!-- Camera Mode Badge -->
+        <div class="camera-badge" id="cameraBadge">📷 Rear Camera</div>
+
+        <!-- Instructions -->
+        <div class="instructions-overlay" id="instructions">
+            <div class="instructions-title">✨ AR Experience Ready</div>
+            <div class="instructions-text">
+                Point your camera at any surface<br>
+                Tap the white button to capture<br>
+                Use controls to adjust the 3D model
+            </div>
+        </div>
+
+        <!-- Center UI -->
+        <div class="center-ui">
+            <div class="crosshair"></div>
+        </div>
+
+        <!-- Bottom Panel -->
+        <div class="bottom-panel">
+            <!-- Capture Section -->
+            <div class="capture-section">
+                <button class="quick-action" id="galleryBtn" title="Gallery">🖼️</button>
+                <button class="capture-btn" id="captureBtn" title="Capture"></button>
+                <button class="quick-action" id="shareBtn" title="Share">📤</button>
+            </div>
+
+            <!-- Control Drawer -->
+            <div class="control-drawer" id="controlDrawer">
+                <div class="drawer-handle" id="drawerHandle"></div>
+                <div class="drawer-title">Model Controls</div>
+
+                <div class="control-item">
+                    <div class="control-label">
+                        <span>Scale</span>
+                        <span class="control-badge" id="scaleValue">0.15</span>
+                    </div>
+                    <input type="range" id="scaleSlider" min="0.05" max="0.6" step="0.01" value="0.15">
+                </div>
+
+                <div class="control-item">
+                    <div class="control-label">
+                        <span>Distance</span>
+                        <span class="control-badge" id="distanceValue">-0.5</span>
+                    </div>
+                    <input type="range" id="distanceSlider" min="-3" max="-0.2" step="0.1" value="-0.5">
+                </div>
+
+                <div class="control-item">
+                    <div class="control-label">
+                        <span>Height</span>
+                        <span class="control-badge" id="heightValue">-0.15</span>
+                    </div>
+                    <input type="range" id="heightSlider" min="-0.8" max="0.5" step="0.05" value="-0.15">
+                </div>
+
+                <div class="control-item">
+                    <div class="control-label">
+                        <span>Rotation</span>
+                        <span class="control-badge" id="rotationValue">1.0x</span>
+                    </div>
+                    <input type="range" id="rotationSlider" min="0" max="4" step="0.5" value="1">
+                </div>
+
+                <div class="action-grid">
+                    <button class="action-btn action-btn-secondary" id="resetBtn">
+                        <span>🔄</span>
+                        <span>Reset</span>
+                    </button>
+                    <button class="action-btn action-btn-primary" id="toggleRotationBtn">
+                        <span>⏸️</span>
+                        <span>Pause</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- A-Frame Scene -->
+    <a-scene 
+        embedded 
+        arjs="sourceType: webcam; debugUIEnabled: false; trackingMethod: best;" 
+        vr-mode-ui="enabled: false"
+        renderer="logarithmicDepthBuffer: true; antialias: true; colorManagement: true; alpha: true;"
+        loading-screen="enabled: false">
+        
+        <a-camera id="arCamera" position="0 0 0">
+            <a-entity 
+                id="pizzaModel" 
+                gltf-model="pizza.glb" 
+                position="0 -0.15 -0.5" 
+                scale="0.15 0.15 0.15" 
+                rotation="15 0 0"
+                animation="property: rotation; to: 15 360 0; loop: true; dur: 10000; easing: linear"
+                shadow="cast: true">
+            </a-entity>
+        </a-camera>
+
+        <!-- Enhanced Lighting Setup -->
+        <a-light type="ambient" intensity="1.5" color="#ffffff"></a-light>
+        <a-light type="directional" position="2 2 0" intensity="1.0" castShadow="true"></a-light>
+        <a-light type="point" position="0 1 0" intensity="0.6" color="#FFA500"></a-light>
+        <a-light type="hemisphere" groundColor="#444" intensity="0.5"></a-light>
+    </a-scene>
+
+    <script>
+        // Application State
+        const AppState = {
+            cameraMode: 'environment',
+            isRotating: true,
+            scale: 0.15,
+            distance: -0.5,
+            height: -0.15,
+            rotationSpeed: 1.0,
+            drawerCollapsed: false
+        };
+
+        // DOM References
+        const DOM = {
+            loadingScreen: document.getElementById('loadingScreen'),
+            flashOverlay: document.getElementById('flashOverlay'),
+            instructions: document.getElementById('instructions'),
+            cameraBadge: document.getElementById('cameraBadge'),
+            switchCameraBtn: document.getElementById('switchCameraBtn'),
+            captureBtn: document.getElementById('captureBtn'),
+            controlDrawer: document.getElementById('controlDrawer'),
+            drawerHandle: document.getElementById('drawerHandle'),
+            pizzaModel: document.getElementById('pizzaModel'),
+            scaleSlider: document.getElementById('scaleSlider'),
+            distanceSlider: document.getElementById('distanceSlider'),
+            heightSlider: document.getElementById('heightSlider'),
+            rotationSlider: document.getElementById('rotationSlider'),
+            scaleValue: document.getElementById('scaleValue'),
+            distanceValue: document.getElementById('distanceValue'),
+            heightValue: document.getElementById('heightValue'),
+            rotationValue: document.getElementById('rotationValue'),
+            resetBtn: document.getElementById('resetBtn'),
+            toggleRotationBtn: document.getElementById('toggleRotationBtn'),
+            galleryBtn: document.getElementById('galleryBtn'),
+            shareBtn: document.getElementById('shareBtn')
+        };
+
+        // Initialize App
+        function initializeApp() {
+            setTimeout(() => {
+                DOM.loadingScreen.classList.add('hidden');
+            }, 2500);
+
+            setTimeout(() => {
+                DOM.instructions.style.transition = 'opacity 0.5s';
+                DOM.instructions.style.opacity = '0';
+                setTimeout(() => DOM.instructions.style.display = 'none', 500);
+            }, 6000);
+
+            requestCameraPermission();
+        }
+
+        // Camera Permission
+        async function requestCameraPermission() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: AppState.cameraMode } 
+                });
+                console.log('✅ Camera access granted');
+                stream.getTracks().forEach(track => track.stop());
+            } catch (err) {
+                console.error('❌ Camera error:', err);
+                showToast('⚠️ Camera access required');
+            }
+        }
+
+        // Switch Camera
+        DOM.switchCameraBtn.addEventListener('click', async () => {
+            AppState.cameraMode = AppState.cameraMode === 'environment' ? 'user' : 'environment';
+            DOM.cameraBadge.textContent = AppState.cameraMode === 'environment' ? '📷 Rear Camera' : '🤳 Selfie Mode';
+            
+            const scene = document.querySelector('a-scene');
+            if (scene) {
+                scene.setAttribute('arjs', `sourceType: webcam; videoFacingMode: ${AppState.cameraMode}; debugUIEnabled: false;`);
+            }
+            
+            await requestCameraPermission();
+            showToast('📷 Camera switched');
+        });
+
+        // Capture Photo
+        DOM.captureBtn.addEventListener('click', () => {
+            DOM.flashOverlay.classList.add('active');
+            setTimeout(() => DOM.flashOverlay.classList.remove('active'), 150);
+
+            const scene = document.querySelector('a-scene');
+            if (scene && scene.canvas) {
+                scene.canvas.toBlob((blob) => {
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `ar-pizza-${Date.now()}.png`;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                    showToast('📸 Photo saved!');
+                });
+            }
+        });
+
+        // Drawer Toggle
+        DOM.drawerHandle.addEventListener('click', () => {
+            AppState.drawerCollapsed = !AppState.drawerCollapsed;
+            DOM.controlDrawer.classList.toggle('collapsed', AppState.drawerCollapsed);
+        });
+
+        // Scale Control
+        DOM.scaleSlider.addEventListener('input', (e) => {
+            AppState.scale = parseFloat(e.target.value);
+            updateModelTransform();
+            DOM.scaleValue.textContent = AppState.scale.toFixed(2);
+        });
+
+        // Distance Control
+        DOM.distanceSlider.addEventListener('input', (e) => {
+            AppState.distance = parseFloat(e.target.value);
+            updateModelTransform();
+            DOM.distanceValue.textContent = AppState.distance.toFixed(1);
+        });
+
+        // Height Control
+        DOM.heightSlider.addEventListener('input', (e) => {
+            AppState.height = parseFloat(e.target.value);
+            updateModelTransform();
+            DOM.heightValue.textContent = AppState.height.toFixed(2);
+        });
+
+        // Rotation Speed Control
+        DOM.rotationSlider.addEventListener('input', (e) => {
+            AppState.rotationSpeed = parseFloat(e.target.value);
+            updateRotation();
+            DOM.rotationValue.textContent = AppState.rotationSpeed.toFixed(1) + 'x';
+        });
+
+        // Update Model Transform
+        function updateModelTransform() {
+            if (DOM.pizzaModel) {
+                DOM.pizzaModel.setAttribute('scale', 
+                    `${AppState.scale} ${AppState.scale} ${AppState.scale}`);
+                DOM.pizzaModel.setAttribute('position', 
+                    `0 ${AppState.height} ${AppState.distance}`);
+            }
+        }
+
+        // Update Rotation
+        function updateRotation() {
+            if (DOM.pizzaModel && AppState.isRotating && AppState.rotationSpeed > 0) {
+                const duration = 10000 / AppState.rotationSpeed;
+                DOM.pizzaModel.setAttribute('animation', {
+                    property: 'rotation',
+                    to: '15 360 0',
+                    loop: true,
+                    dur: duration,
+                    easing: 'linear'
+                });
+            }
+        }
+
+        // Toggle Rotation
+        DOM.toggleRotationBtn.addEventListener('click', () => {
+            AppState.isRotating = !AppState.isRotating;
+            
+            if (AppState.isRotating) {
+                updateRotation();
+                DOM.toggleRotationBtn.innerHTML = '<span>⏸️</span><span>Pause</span>';
+            } else {
+                DOM.pizzaModel.removeAttribute('animation');
+                DOM.toggleRotationBtn.innerHTML = '<span>▶️</span><span>Play</span>';
+            }
+        });
+
+        // Reset Controls
+        DOM.resetBtn.addEventListener('click', () => {
+            AppState.scale = 0.15;
+            AppState.distance = -0.5;
+            AppState.height = -0.15;
+            AppState.rotationSpeed = 1.0;
+            AppState.isRotating = true;
+
+            DOM.scaleSlider.value = 0.15;
+            DOM.distanceSlider.value = -0.5;
+            DOM.heightSlider.value = -0.15;
+            DOM.rotationSlider.value = 1;
+
+            DOM.scaleValue.textContent = '0.15';
+            DOM.distanceValue.textContent = '-0.5';
+            DOM.heightValue.textContent = '-0.15';
+            DOM.rotationValue.textContent = '1.0x';
+
+            updateModelTransform();
+            updateRotation();
+            DOM.toggleRotationBtn.innerHTML = '<span>⏸️</span><span>Pause</span>';
+            showToast('🔄 Reset complete');
+        });
+
+        // Gallery Button
+        DOM.galleryBtn.addEventListener('click', () => {
+            showToast('📁 Gallery feature coming soon');
+        });
+
+        // Share Button
+        DOM.shareBtn.addEventListener('click', async () => {
+            const scene = document.querySelector('a-scene');
+            if (scene && scene.canvas && navigator.share) {
+                scene.canvas.toBlob(async (blob) => {
+                    const file = new File([blob], 'ar-pizza.png', { type: 'image/png' });
+                    try {
+                        await navigator.share({
+                            files: [file],
+                            title: 'AR Pizza Experience',
+                            text: 'Check out this AR pizza!'
+                        });
+                        showToast('📤 Shared successfully');
+                    } catch (err) {
+                        showToast('❌ Share cancelled');
+                    }
+                });
+            } else {
+                showToast('📤 Share not supported');
+            }
+        });
+
+        // Toast Notification
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2500);
+        }
+
+        // Prevent default touch behaviors
+        document.addEventListener('touchmove', (e) => {
+            if (e.target.tagName !== 'INPUT') {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        // Initialize on load
+        window.addEventListener('load', initializeApp);
+    </script>
+</body>
+</html>

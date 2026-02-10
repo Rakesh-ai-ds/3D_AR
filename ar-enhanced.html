@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Professional AR Experience - Pizza 3D</title>
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/aframe/build/aframe-ar.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            touch-action: none;
+        }
+
+        /* Enhanced UI Container */
+        .ui-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 15px 20px;
+            background: linear-gradient(180deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 100%);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: auto;
+        }
+
+        .brand {
+            color: white;
+            font-size: 18px;
+            font-weight: 700;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        .camera-switch-btn {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .camera-switch-btn:active {
+            transform: scale(0.95);
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* Bottom Controls */
+        .bottom-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 20px;
+            background: linear-gradient(0deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            pointer-events: auto;
+        }
+
+        /* Capture Button */
+        .capture-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: white;
+            border: 5px solid rgba(255,255,255,0.3);
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            position: relative;
+        }
+
+        .capture-btn:active {
+            transform: scale(0.9);
+        }
+
+        .capture-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: white;
+        }
+
+        /* Control Panel */
+        .control-panel {
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 20px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        .control-panel.collapsed {
+            display: none;
+        }
+
+        .control-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .control-title {
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .toggle-panel-btn {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        .control-group {
+            margin: 15px 0;
+        }
+
+        .control-label {
+            color: rgba(255,255,255,0.9);
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .control-value {
+            background: rgba(76, 175, 80, 0.3);
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #4CAF50;
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 5px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #4CAF50;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(76, 175, 80, 0.5);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #4CAF50;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Flash Effect for Capture */
+        .flash {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 9999;
+            transition: opacity 0.1s;
+        }
+
+        .flash.active {
+            opacity: 0.8;
+        }
+
+        /* Instructions */
+        .instructions {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(10px);
+            padding: 15px 25px;
+            border-radius: 15px;
+            color: white;
+            text-align: center;
+            max-width: 90%;
+            pointer-events: auto;
+            animation: slideDown 0.5s;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        .instructions h3 {
+            margin: 0 0 8px 0;
+            font-size: 16px;
+            color: #4CAF50;
+        }
+
+        .instructions p {
+            margin: 0;
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        /* Camera Mode Indicator */
+        .camera-mode {
+            position: absolute;
+            top: 80px;
+            right: 20px;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(10px);
+            padding: 8px 15px;
+            border-radius: 20px;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+            pointer-events: none;
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            transition: opacity 0.5s;
+        }
+
+        .loading-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loader {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .loading-subtext {
+            color: rgba(255,255,255,0.8);
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loader"></div>
+        <div class="loading-text">🍕 Initializing AR...</div>
+        <div class="loading-subtext">Please allow camera access</div>
+    </div>
+
+    <!-- Flash Effect -->
+    <div class="flash" id="flash"></div>
+
+    <!-- UI Overlay -->
+    <div class="ui-overlay">
+        <!-- Top Bar -->
+        <div class="top-bar">
+            <div class="brand">🍕 AR Pizza Pro</div>
+            <button class="camera-switch-btn" id="cameraSwitchBtn" title="Switch Camera">
+                🔄
+            </button>
+        </div>
+
+        <!-- Camera Mode Indicator -->
+        <div class="camera-mode" id="cameraMode">📷 Rear Camera</div>
+
+        <!-- Instructions -->
+        <div class="instructions" id="instructions">
+            <h3>✨ AR Ready!</h3>
+            <p>Point at any surface • Tap to capture</p>
+        </div>
+
+        <!-- Bottom Controls -->
+        <div class="bottom-controls">
+            <!-- Control Panel -->
+            <div class="control-panel" id="controlPanel">
+                <div class="control-header">
+                    <span class="control-title">⚙️ Controls</span>
+                    <button class="toggle-panel-btn" id="togglePanelBtn">▼</button>
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>Size</span>
+                        <span class="control-value" id="scaleValue">0.15</span>
+                    </div>
+                    <input type="range" id="scaleSlider" min="0.05" max="0.5" step="0.01" value="0.15">
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>Distance</span>
+                        <span class="control-value" id="distanceValue">-0.5</span>
+                    </div>
+                    <input type="range" id="distanceSlider" min="-2" max="-0.2" step="0.1" value="-0.5">
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>Height</span>
+                        <span class="control-value" id="heightValue">-0.15</span>
+                    </div>
+                    <input type="range" id="heightSlider" min="-0.5" max="0.2" step="0.05" value="-0.15">
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>Rotation Speed</span>
+                        <span class="control-value" id="rotationValue">1.0x</span>
+                    </div>
+                    <input type="range" id="rotationSlider" min="0" max="3" step="0.5" value="1">
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-secondary" id="resetBtn">Reset</button>
+                    <button class="btn btn-primary" id="toggleRotationBtn">Pause</button>
+                </div>
+            </div>
+
+            <!-- Capture Button -->
+            <button class="capture-btn" id="captureBtn" title="Capture Photo"></button>
+        </div>
+    </div>
+
+    <!-- A-Frame Scene -->
+    <a-scene 
+        embedded 
+        arjs="sourceType: webcam; debugUIEnabled: false; trackingMethod: best;" 
+        vr-mode-ui="enabled: false"
+        renderer="logarithmicDepthBuffer: true; antialias: true; colorManagement: true; sortObjects: true;"
+        loading-screen="enabled: false">
+        
+        <a-camera id="arCamera" position="0 0 0">
+            <a-entity 
+                id="pizzaModel" 
+                gltf-model="pizza.glb" 
+                position="0 -0.15 -0.5" 
+                scale="0.15 0.15 0.15" 
+                rotation="15 0 0"
+                animation="property: rotation; to: 15 360 0; loop: true; dur: 10000; easing: linear"
+                shadow="cast: true; receive: false">
+            </a-entity>
+        </a-camera>
+
+        <!-- Enhanced Lighting -->
+        <a-light type="ambient" intensity="1.2" color="#ffffff"></a-light>
+        <a-light type="directional" position="1 1 1" intensity="0.8" castShadow="true"></a-light>
+        <a-light type="point" position="0 0.5 0" intensity="0.5" color="#FFA500"></a-light>
+    </a-scene>
+
+    <script>
+        // State Management
+        const state = {
+            currentCamera: 'environment',
+            isRotating: true,
+            currentScale: 0.15,
+            currentDistance: -0.5,
+            currentHeight: -0.15,
+            rotationSpeed: 1.0
+        };
+
+        // DOM Elements
+        const elements = {
+            loadingOverlay: document.getElementById('loadingOverlay'),
+            flash: document.getElementById('flash'),
+            instructions: document.getElementById('instructions'),
+            cameraMode: document.getElementById('cameraMode'),
+            cameraSwitchBtn: document.getElementById('cameraSwitchBtn'),
+            captureBtn: document.getElementById('captureBtn'),
+            controlPanel: document.getElementById('controlPanel'),
+            togglePanelBtn: document.getElementById('togglePanelBtn'),
+            pizzaModel: document.getElementById('pizzaModel'),
+            arCamera: document.getElementById('arCamera'),
+            scaleSlider: document.getElementById('scaleSlider'),
+            distanceSlider: document.getElementById('distanceSlider'),
+            heightSlider: document.getElementById('heightSlider'),
+            rotationSlider: document.getElementById('rotationSlider'),
+            scaleValue: document.getElementById('scaleValue'),
+            distanceValue: document.getElementById('distanceValue'),
+            heightValue: document.getElementById('heightValue'),
+            rotationValue: document.getElementById('rotationValue'),
+            resetBtn: document.getElementById('resetBtn'),
+            toggleRotationBtn: document.getElementById('toggleRotationBtn')
+        };
+
+        // Initialize AR
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                elements.loadingOverlay.classList.add('hidden');
+            }, 2000);
+
+            // Auto-hide instructions
+            setTimeout(() => {
+                elements.instructions.style.opacity = '0';
+                setTimeout(() => {
+                    elements.instructions.style.display = 'none';
+                }, 500);
+            }, 5000);
+        });
+
+        // Camera Permission
+        async function requestCameraPermission() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: state.currentCamera } 
+                });
+                console.log('✅ Camera access granted');
+                stream.getTracks().forEach(track => track.stop());
+                return true;
+            } catch (err) {
+                console.error('❌ Camera access denied:', err);
+                alert('Camera access is required for AR. Please enable camera permissions.');
+                return false;
+            }
+        }
+
+        // Camera Switch
+        elements.cameraSwitchBtn.addEventListener('click', async () => {
+            state.currentCamera = state.currentCamera === 'environment' ? 'user' : 'environment';
+            elements.cameraMode.textContent = state.currentCamera === 'environment' ? '📷 Rear Camera' : '🤳 Selfie Camera';
+            
+            // Reload AR with new camera
+            const scene = document.querySelector('a-scene');
+            if (scene) {
+                scene.setAttribute('arjs', `sourceType: webcam; videoFacingMode: ${state.currentCamera}; debugUIEnabled: false;`);
+            }
+            
+            await requestCameraPermission();
+        });
+
+        // Capture Photo
+        elements.captureBtn.addEventListener('click', () => {
+            // Flash effect
+            elements.flash.classList.add('active');
+            setTimeout(() => {
+                elements.flash.classList.remove('active');
+            }, 100);
+
+            // Capture canvas
+            const scene = document.querySelector('a-scene');
+            if (scene) {
+                const canvas = scene.canvas;
+                canvas.toBlob((blob) => {
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `ar-pizza-${Date.now()}.png`;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                    
+                    // Show success message
+                    showToast('📸 Photo saved!');
+                });
+            }
+        });
+
+        // Control Panel Toggle
+        elements.togglePanelBtn.addEventListener('click', () => {
+            const content = elements.controlPanel.querySelectorAll('.control-group, .action-buttons');
+            const isCollapsed = elements.controlPanel.classList.contains('collapsed');
+            
+            if (isCollapsed) {
+                content.forEach(el => el.style.display = 'block');
+                elements.togglePanelBtn.textContent = '▼';
+                elements.controlPanel.classList.remove('collapsed');
+            } else {
+                content.forEach(el => el.style.display = 'none');
+                elements.togglePanelBtn.textContent = '▲';
+                elements.controlPanel.classList.add('collapsed');
+            }
+        });
+
+        // Scale Control
+        elements.scaleSlider.addEventListener('input', (e) => {
+            state.currentScale = parseFloat(e.target.value);
+            updatePizzaTransform();
+            elements.scaleValue.textContent = state.currentScale.toFixed(2);
+        });
+
+        // Distance Control
+        elements.distanceSlider.addEventListener('input', (e) => {
+            state.currentDistance = parseFloat(e.target.value);
+            updatePizzaTransform();
+            elements.distanceValue.textContent = state.currentDistance.toFixed(1);
+        });
+
+        // Height Control
+        elements.heightSlider.addEventListener('input', (e) => {
+            state.currentHeight = parseFloat(e.target.value);
+            updatePizzaTransform();
+            elements.heightValue.textContent = state.currentHeight.toFixed(2);
+        });
+
+        // Rotation Speed Control
+        elements.rotationSlider.addEventListener('input', (e) => {
+            state.rotationSpeed = parseFloat(e.target.value);
+            updateRotation();
+            elements.rotationValue.textContent = state.rotationSpeed.toFixed(1) + 'x';
+        });
+
+        // Update Pizza Transform
+        function updatePizzaTransform() {
+            if (elements.pizzaModel) {
+                elements.pizzaModel.setAttribute('scale', 
+                    `${state.currentScale} ${state.currentScale} ${state.currentScale}`);
+                elements.pizzaModel.setAttribute('position', 
+                    `0 ${state.currentHeight} ${state.currentDistance}`);
+            }
+        }
+
+        // Update Rotation
+        function updateRotation() {
+            if (elements.pizzaModel && state.isRotating && state.rotationSpeed > 0) {
+                const duration = 10000 / state.rotationSpeed;
+                elements.pizzaModel.setAttribute('animation', {
+                    property: 'rotation',
+                    to: '15 360 0',
+                    loop: true,
+                    dur: duration,
+                    easing: 'linear'
+                });
+            }
+        }
+
+        // Toggle Rotation
+        elements.toggleRotationBtn.addEventListener('click', () => {
+            state.isRotating = !state.isRotating;
+            
+            if (state.isRotating) {
+                updateRotation();
+                elements.toggleRotationBtn.textContent = 'Pause';
+            } else {
+                elements.pizzaModel.removeAttribute('animation');
+                elements.toggleRotationBtn.textContent = 'Play';
+            }
+        });
+
+        // Reset Controls
+        elements.resetBtn.addEventListener('click', () => {
+            state.currentScale = 0.15;
+            state.currentDistance = -0.5;
+            state.currentHeight = -0.15;
+            state.rotationSpeed = 1.0;
+            state.isRotating = true;
+
+            elements.scaleSlider.value = 0.15;
+            elements.distanceSlider.value = -0.5;
+            elements.heightSlider.value = -0.15;
+            elements.rotationSlider.value = 1;
+
+            elements.scaleValue.textContent = '0.15';
+            elements.distanceValue.textContent = '-0.5';
+            elements.heightValue.textContent = '-0.15';
+            elements.rotationValue.textContent = '1.0x';
+
+            updatePizzaTransform();
+            updateRotation();
+            elements.toggleRotationBtn.textContent = 'Pause';
+        });
+
+        // Toast Notification
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.textContent = message;
+            toast.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: rgba(0,0,0,0.9);
+                color: white;
+                padding: 15px 30px;
+                border-radius: 10px;
+                font-size: 16px;
+                font-weight: 600;
+                z-index: 10001;
+                animation: fadeInOut 2s;
+            `;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+
+        // Request camera on load
+        requestCameraPermission();
+
+        // Prevent default touch behaviors
+        document.addEventListener('touchmove', (e) => {
+            if (e.target.tagName !== 'INPUT') {
+                e.preventDefault();
+            }
+        }, { passive: false });
+    </script>
+</body>
+</html>

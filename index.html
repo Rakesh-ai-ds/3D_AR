@@ -3,106 +3,259 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>AR Pizza</title>
-  <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/aframe/build/aframe-ar.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AR Pizza - Choose Your Experience</title>
   <style>
-    body {
+    * {
       margin: 0;
-      overflow: hidden;
-      touch-action: none;
-      /* Crucial for gestures */
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      width: 100%;
+    }
+
+    .header {
+      text-align: center;
+      color: white;
+      margin-bottom: 50px;
+    }
+
+    .header h1 {
+      font-size: 48px;
+      margin-bottom: 15px;
+      text-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+
+    .header p {
+      font-size: 20px;
+      opacity: 0.9;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 30px;
+      margin-bottom: 40px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      transition: transform 0.3s, box-shadow 0.3s;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+
+    .card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 15px 50px rgba(0,0,0,0.3);
+    }
+
+    .card-icon {
+      font-size: 60px;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 15px;
+      color: #333;
+    }
+
+    .card-description {
+      font-size: 15px;
+      line-height: 1.6;
+      color: #666;
+      margin-bottom: 20px;
+    }
+
+    .card-features {
+      list-style: none;
+      margin-bottom: 20px;
+    }
+
+    .card-features li {
+      font-size: 13px;
+      color: #555;
+      margin: 8px 0;
+      padding-left: 20px;
+      position: relative;
+    }
+
+    .card-features li::before {
+      content: '✓';
+      position: absolute;
+      left: 0;
+      color: #4CAF50;
+      font-weight: bold;
+    }
+
+    .card-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #4CAF50, #45a049);
+      color: white;
+      padding: 6px 15px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+
+    .card-badge.new {
+      background: linear-gradient(135deg, #FF6B6B, #FF5252);
+    }
+
+    .footer {
+      text-align: center;
+      color: white;
+      margin-top: 40px;
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    .footer-link {
+      color: white;
+      text-decoration: none;
+      font-size: 14px;
+      opacity: 0.9;
+      transition: opacity 0.3s;
+    }
+
+    .footer-link:hover {
+      opacity: 1;
+      text-decoration: underline;
+    }
+
+    @media (max-width: 768px) {
+      .header h1 {
+        font-size: 36px;
+      }
+
+      .header p {
+        font-size: 16px;
+      }
+
+      .cards {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
 
 <body>
-  <a-scene embedded arjs="sourceType: webcam; debugUIEnabled: false;" vr-mode-ui="enabled: false">
-    <a-camera position="0 0 0">
-      <!-- Pizza - Close range for "On Menu" feel -->
-      <a-entity id="pizza" gltf-model="https://kirnkumr-7.github.io/AR-Prj/pizza.glb" position="0 -0.15 -0.5"
-        scale="0.15 0.15 0.15" rotation="15 0 0"></a-entity>
-    </a-camera>
+  <div class="container">
+    <div class="header">
+      <h1>🍕 AR Pizza Experience</h1>
+      <p>Choose your augmented reality adventure</p>
+    </div>
 
-    <!-- Lights -->
-    <a-light type="ambient" intensity="1.5"></a-light>
-    <a-light type="directional" position="1 1 1" intensity="1.2"></a-light>
-  </a-scene>
+    <div class="cards">
+      <!-- Enhanced Version -->
+      <a href="ar-enhanced.html" class="card">
+        <div class="card-icon">✨</div>
+        <div class="card-title">Enhanced AR</div>
+        <div class="card-description">
+          Modern AR experience with dual camera support and professional capture system
+        </div>
+        <ul class="card-features">
+          <li>Rear & Selfie camera modes</li>
+          <li>High-quality photo capture</li>
+          <li>Collapsible control panel</li>
+          <li>Real-time adjustments</li>
+          <li>Modern glassmorphism UI</li>
+        </ul>
+        <span class="card-badge new">NEW</span>
+      </a>
 
-  <script>
-    const pizza = document.querySelector('#pizza');
+      <!-- Professional Version -->
+      <a href="ar-professional.html" class="card">
+        <div class="card-icon">🎯</div>
+        <div class="card-title">Professional AR</div>
+        <div class="card-description">
+          Premium AR studio with advanced features for professional presentations
+        </div>
+        <ul class="card-features">
+          <li>Premium UI design</li>
+          <li>Native share integration</li>
+          <li>Crosshair targeting system</li>
+          <li>Advanced control drawer</li>
+          <li>Professional loading screen</li>
+        </ul>
+        <span class="card-badge new">NEW</span>
+      </a>
 
-    // State variables
-    let currentScale = 0.15;
-    let currentRotationY = 0;
+      <!-- Marker-Based Version -->
+      <a href="ar-experience.html" class="card">
+        <div class="card-icon">🎨</div>
+        <div class="card-title">Marker-Based AR</div>
+        <div class="card-description">
+          Traditional AR using Hiro marker for precise 3D model placement
+        </div>
+        <ul class="card-features">
+          <li>Hiro marker tracking</li>
+          <li>Precise positioning</li>
+          <li>Interactive controls</li>
+          <li>Table surface visualization</li>
+          <li>Adjustable parameters</li>
+        </ul>
+        <span class="card-badge">CLASSIC</span>
+      </a>
 
-    // Pinch Viewport State
-    let initialPinchDistance = null;
-    let startScale = 0;
+      <!-- Live Camera Version -->
+      <a href="ar-live.html" class="card">
+        <div class="card-icon">📹</div>
+        <div class="card-title">Live Camera AR</div>
+        <div class="card-description">
+          Direct camera AR with automatic model placement and enhanced lighting
+        </div>
+        <ul class="card-features">
+          <li>Automatic placement</li>
+          <li>Enhanced lighting setup</li>
+          <li>Ground plane reference</li>
+          <li>Smooth animations</li>
+          <li>Easy controls</li>
+        </ul>
+        <span class="card-badge">CLASSIC</span>
+      </a>
+    </div>
 
-    // Drag Rotation State
-    let initialX = null;
-    let startRotationY = 0;
-
-    // Prevent default browser behaviors
-    document.addEventListener('touchmove', function (e) {
-      e.preventDefault();
-    }, { passive: false });
-
-    // Handle Touch Start
-    document.addEventListener('touchstart', function (e) {
-      if (e.touches.length === 2) {
-        // Pinch started
-        const touch1 = e.touches[0];
-        const touch2 = e.touches[1];
-        initialPinchDistance = Math.hypot(touch1.pageX - touch2.pageX, touch1.pageY - touch2.pageY);
-        startScale = currentScale;
-      } else if (e.touches.length === 1) {
-        // Drag started
-        initialX = e.touches[0].pageX;
-        startRotationY = currentRotationY;
-      }
-    });
-
-    // Handle Touch Move
-    document.addEventListener('touchmove', function (e) {
-      if (e.touches.length === 2 && initialPinchDistance) {
-        // Pinching
-        const touch1 = e.touches[0];
-        const touch2 = e.touches[1];
-        const currentDistance = Math.hypot(touch1.pageX - touch2.pageX, touch1.pageY - touch2.pageY);
-
-        const pinchRatio = currentDistance / initialPinchDistance;
-        currentScale = Math.max(0.05, Math.min(startScale * pinchRatio, 0.8)); // Limit zoom
-
-        pizza.setAttribute('scale', `${currentScale} ${currentScale} ${currentScale}`);
-      } else if (e.touches.length === 1 && initialX !== null) {
-        // Dragging
-        const deltaX = e.touches[0].pageX - initialX;
-        currentRotationY = startRotationY + (deltaX * 0.5);
-        pizza.setAttribute('rotation', `15 ${currentRotationY} 0`);
-      }
-    }, { passive: false });
-
-    // Handle Touch End
-    document.addEventListener('touchend', function (e) {
-      if (e.touches.length < 2) {
-        initialPinchDistance = null;
-      }
-      if (e.touches.length === 0) {
-        initialX = null;
-      }
-    });
-
-    // Camera permission
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-      .then(stream => {
-        console.log('Camera OK');
-        stream.getTracks().forEach(t => t.stop());
-      })
-      .catch(err => console.error('Camera error:', err));
-  </script>
+    <div class="footer">
+      <p>Professional AR Experience • Built with A-Frame & AR.js</p>
+      <div class="footer-links">
+        <a href="ENHANCED-README.md" class="footer-link">📖 Documentation</a>
+        <a href="DEPLOYMENT-GUIDE.md" class="footer-link">🚀 Deployment Guide</a>
+        <a href="README.md" class="footer-link">ℹ️ Original README</a>
+      </div>
+      <p style="margin-top: 20px; font-size: 14px; opacity: 0.8;">
+        💡 Tip: For best results, use HTTPS and allow camera permissions
+      </p>
+    </div>
+  </div>
 </body>
 
 </html>
